@@ -1,0 +1,18 @@
+---
+# El orden importa: cada paso usa lo que deja el anterior
+- name: Paso comun
+  ansible.builtin.import_tasks: comun.yml
+- name: Paso ldap_servidor
+  ansible.builtin.import_tasks: ldap_servidor.yml
+- name: Paso ldap_cliente
+  ansible.builtin.import_tasks: ldap_cliente.yml
+- name: Paso usuarios
+  ansible.builtin.import_tasks: usuarios.yml
+- name: Paso nfs_servidor
+  ansible.builtin.import_tasks: nfs_servidor.yml
+- name: Paso autofs_clientes
+  ansible.builtin.import_tasks: autofs_clientes.yml
+- name: Paso modules
+  ansible.builtin.import_tasks: modules.yml
+- name: Paso slurm
+  ansible.builtin.import_tasks: slurm.yml

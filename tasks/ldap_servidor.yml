@@ -1,0 +1,30 @@
+---
+- name: Responder por adelantado las preguntas de slapd
+  ansible.builtin.debconf:
+    name: slapd
+    question: "{{ item.q }}"
+    vtype: "{{ item.t }}"
+    value: "{{ item.v }}"
+  loop:
+    - { q: slapd/no_configuration, t: boolean, v: "false" }
+    - { q: slapd/domain, t: string, v: "{{ ldap_dominio }}" }
+    - { q: shared/organization, t: string, v: "{{ nombre }}" }
+    - { q: slapd/password1, t: password, v: "{{ ldap_password }}" }
+    - { q: slapd/password2, t: password, v: "{{ ldap_password }}" }
+    - { q: slapd/purge_database, t: boolean, v: "false" }
+    - { q: slapd/move_old_database, t: boolean, v: "true" }
+  when: "'servidor' in group_names"
+  changed_when: false
+
+- name: Instalar el servidor LDAP
+  ansible.builtin.apt:
+    name: [slapd, ldap-utils]
+    lock_timeout: 600
+  when: "'servidor' in group_names"
+
+- name: Arrancar slapd
+  ansible.builtin.service:
+    name: slapd
+    state: started
+    enabled: true
+  when: "'servidor' in group_names"

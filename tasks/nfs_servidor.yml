@@ -1,0 +1,40 @@
+---
+- name: Instalar el servidor NFS
+  ansible.builtin.apt:
+    name: nfs-kernel-server
+    lock_timeout: 600
+  when: "'servidor' in group_names"
+
+- name: Crear el directorio del programa test
+  ansible.builtin.file:
+    path: /export/apps/test/bin
+    state: directory
+    mode: "0755"
+  when: "'servidor' in group_names"
+
+- name: Copiar test.x
+  ansible.builtin.copy:
+    src: test.x
+    dest: /export/apps/test/bin/test.x
+    mode: "0755"
+  when: "'servidor' in group_names"
+
+- name: Exportar /home y /export/apps
+  ansible.builtin.copy:
+    dest: /etc/exports
+    content: |
+      /home        {{ red_interna }}(rw,sync,no_root_squash,no_subtree_check)
+      /export/apps {{ red_interna }}(rw,sync,no_root_squash,no_subtree_check)
+    mode: "0644"
+  notify: Recargar exports
+  when: "'servidor' in group_names"
+
+- name: Arrancar NFS
+  ansible.builtin.service:
+    name: nfs-kernel-server
+    state: started
+    enabled: true
+  when: "'servidor' in group_names"
+
+- name: Aplicar ya los exports
+  ansible.builtin.meta: flush_handlers

@@ -1,0 +1,49 @@
+---
+- name: Script de prueba para Slurm en el home de los usuarios nuevos
+  ansible.builtin.template:
+    src: script.sh.j2
+    dest: /etc/skel/script.sh
+    mode: "0755"
+  when: "'servidor' in group_names"
+
+- name: Crear unidades, grupos, usuarios, homes y claves SSH
+  ansible.builtin.script: crea_ldap.sh
+  args:
+    executable: /bin/bash
+  environment:
+    BASE: "{{ ldap_base }}"
+    CLAVE: "{{ ldap_password }}"
+    PREFIJO: "{{ nombre }}"
+    TOTAL: "{{ num_usuarios }}"
+  register: ldap_alta
+  changed_when: "'CAMBIO' in ldap_alta.stdout"
+  when: "'servidor' in group_names"
+
+- name: Crear la clave SSH de root si no existe
+  ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519
+  args:
+    creates: /root/.ssh/id_ed25519
+  when: "'servidor' in group_names"
+
+- name: Leer la clave publica de root
+  ansible.builtin.slurp:
+    src: /root/.ssh/id_ed25519.pub
+  register: clave_root
+  delegate_to: "{{ groups['servidor'][0] }}"
+  run_once: true
+
+- name: Permitir a root entrar en los nodos sin contraseña
+  ansible.builtin.lineinfile:
+    path: /root/.ssh/authorized_keys
+    line: "{{ clave_root.content | b64decode | trim }}"
+    create: true
+    mode: "0600"
+  when: "'clientes' in group_names"
+
+- name: No preguntar al conectar por primera vez a un nodo
+  ansible.builtin.copy:
+    dest: /etc/ssh/ssh_config.d/cluster.conf
+    content: |
+      Host compute-0-*
+          StrictHostKeyChecking accept-new
+    mode: "0644"

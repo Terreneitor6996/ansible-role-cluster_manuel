@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: cluster_manuel
+  author: Terreneitor6996
+  description: Cluster Ubuntu Server con LDAP, NFS, autofs, Slurm y Environment Modules
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - all
+  galaxy_tags:
+    - ldap
+    - nfs
+    - slurm
+    - cluster
+dependencies: []

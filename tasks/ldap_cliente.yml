@@ -1,0 +1,37 @@
+---
+- name: Preconfigurar nslcd
+  ansible.builtin.debconf:
+    name: "{{ item.n }}"
+    question: "{{ item.q }}"
+    vtype: "{{ item.t }}"
+    value: "{{ item.v }}"
+  loop:
+    - { n: nslcd, q: nslcd/ldap-uris, t: string, v: "ldap://{{ ldap_dominio }}/" }
+    - { n: nslcd, q: nslcd/ldap-base, t: string, v: "{{ ldap_base }}" }
+    - { n: libnss-ldapd, q: libnss-ldapd/nsswitch, t: multiselect, v: "passwd, group, shadow" }
+  changed_when: false
+
+- name: Instalar el cliente LDAP
+  ansible.builtin.apt:
+    name: [libnss-ldapd, libpam-ldapd, nslcd, ldap-utils]
+    lock_timeout: 600
+
+- name: Configurar nslcd
+  ansible.builtin.template:
+    src: nslcd.conf.j2
+    dest: /etc/nslcd.conf
+    owner: root
+    group: nslcd
+    mode: "0640"
+  notify: Reiniciar nslcd
+
+- name: Consultar usuarios y grupos tambien en LDAP
+  ansible.builtin.replace:
+    path: /etc/nsswitch.conf
+    regexp: '^({{ item }}:(?!.*\bldap\b).*)$'
+    replace: '\1 ldap'
+  loop: [passwd, group, shadow]
+  notify: Reiniciar nslcd
+
+- name: Aplicar ya la configuracion de LDAP
+  ansible.builtin.meta: flush_handlers

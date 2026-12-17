@@ -1,0 +1,23 @@
+# Generado por Ansible
+SlurmctldHost=compute-0-0
+ClusterName=cluster_{{ nombre }}
+SlurmUser=slurm
+SlurmdUser=root
+
+SlurmctldLogFile=/var/log/slurm/slurmctld.log
+SlurmdLogFile=/var/log/slurmd.log
+SlurmdSpoolDir=/var/spool/slurmd
+StateSaveLocation=/var/spool/slurmctld
+
+SlurmctldPort=6817
+SlurmdPort=6818
+AuthType=auth/munge
+SchedulerType=sched/backfill
+ReturnToService=2
+
+{% for n in groups['clientes'] %}
+NodeName={{ n }} CPUs={{ hostvars[n]['ansible_facts']['processor_vcpus'] }} RealMemory={{ hostvars[n]['ansible_facts']['memtotal_mb'] - 200 }} State=UNKNOWN
+{% endfor %}
+
+PartitionName={{ apellido }}1 Nodes=compute-0-1 Default=NO MaxTime=INFINITE State=UP
+PartitionName={{ apellido }}2 Nodes=compute-0-[2-3] Default=YES MaxTime=INFINITE State=UP

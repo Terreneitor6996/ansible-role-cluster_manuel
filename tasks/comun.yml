@@ -1,0 +1,29 @@
+---
+- name: Poner el nombre de cada maquina
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Quitar la linea 127.0.1.1 de /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    state: absent
+
+- name: Resolver los nombres del cluster
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    block: |
+      {% for host, ip in cluster_hosts.items() %}
+      {{ ip }} {{ host }}
+      {% endfor %}
+      {{ cluster_hosts['compute-0-0'] }} {{ ldap_dominio }}
+
+- name: Actualizar la lista de paquetes
+  ansible.builtin.apt:
+    update_cache: true
+    lock_timeout: 600
+
+- name: Instalar debconf-utils (lo necesita el modulo debconf)
+  ansible.builtin.apt:
+    name: debconf-utils
+    lock_timeout: 600

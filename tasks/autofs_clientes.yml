@@ -1,0 +1,37 @@
+---
+- name: Instalar autofs y el cliente NFS
+  ansible.builtin.apt:
+    name: [autofs, nfs-common]
+    lock_timeout: 600
+  when: "'clientes' in group_names"
+
+- name: Apuntar los mapas en auto.master
+  ansible.builtin.lineinfile:
+    path: /etc/auto.master
+    line: "{{ item }}"
+  loop:
+    - "/home /etc/auto.home"
+    - "/export /etc/auto.share --timeout=1200"
+  notify: Reiniciar autofs
+  when: "'clientes' in group_names"
+
+- name: Crear los mapas
+  ansible.builtin.copy:
+    dest: "/etc/{{ item.f }}"
+    content: "{{ item.c }}\n"
+    mode: "0644"
+  loop:
+    - { f: auto.home, c: "* compute-0-0:/home/&" }
+    - { f: auto.share, c: "apps compute-0-0:/export/&" }
+  notify: Reiniciar autofs
+  when: "'clientes' in group_names"
+
+- name: Arrancar autofs
+  ansible.builtin.service:
+    name: autofs
+    state: started
+    enabled: true
+  when: "'clientes' in group_names"
+
+- name: Aplicar ya autofs
+  ansible.builtin.meta: flush_handlers

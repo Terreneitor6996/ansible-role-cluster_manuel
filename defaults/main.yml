@@ -1,0 +1,15 @@
+---
+nombre: manuel
+apellido: herrera
+
+red_interna: "172.16.0.0/16"
+cluster_hosts:
+  compute-0-0: 172.16.0.10
+  compute-0-1: 172.16.0.11
+  compute-0-2: 172.16.0.12
+  compute-0-3: 172.16.0.13
+
+ldap_dominio: "ldap.{{ nombre }}.local"
+ldap_base: "dc=ldap,dc={{ nombre }},dc=local"
+ldap_password: alumno
+num_usuarios: 30

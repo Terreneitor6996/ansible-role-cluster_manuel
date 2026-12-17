@@ -1,0 +1,6 @@
+---
+- name: Desplegar el cluster completo
+  hosts: all
+  become: true
+  roles:
+    - Terreneitor6996.cluster_manuel

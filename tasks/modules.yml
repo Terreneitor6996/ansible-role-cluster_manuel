@@ -1,0 +1,11 @@
+---
+- name: Instalar Environment Modules
+  ansible.builtin.apt:
+    name: environment-modules
+    lock_timeout: 600
+
+- name: Crear el modulo test
+  ansible.builtin.copy:
+    src: modulo_test
+    dest: /usr/share/modules/modulefiles/test
+    mode: "0644"
